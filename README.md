@@ -60,30 +60,41 @@ Next, to deploy the Consumer Tenant, get the deployed Web App Id from the Provid
     * the Private DNS Zone linked to the Virtual Network
     * a Private Endpoint for the Provider's Web App with a NIC in the Subnet and registered in the Private DNS Zone. The Provider connection state will be 'pending'.
 
+  * Deployment outputs include 
+    * `vmHostname` for testing.
+    * `webAppId` for the Provider's Web App resource ID.
+    * `privateEndpointId` for the Consumer's Private Endpoint resource ID. 
+    
+Use the `webAppId` and `privateEndpointId` output values as `WebAppId` and `ExpectedPrivateEndpointId`, respectively, in Step 3, sharing the values with the Provider through an independently verified channel.
+
 _(*) Warning: it is not recommended to expose the RDP management port 3386 on the Internet. For production environments, we recommend using a VPN or private connection._
 
 ## Step 3: Connection Approval
 
 After deploying the Consumer Tenant, the Provider must approve the connection.
 
-This can be done via the Azure Portal: Private Link, Pending Connections.
+This can be done via the Azure Portal: Private Link, Pending Connections. Before approving, verify that the connection's private endpoint resource ID belongs to the intended consumer.
 
-Or it can be done with this AZ CLI command, `manual-approval/approve-pending-connection.ps1`.
+Alternatively, run `manual-approval/approve-pending-connection.ps1` as the Provider using Azure CLI authenticated to the Provider tenant and subscription. Obtain the expected private endpoint resource ID directly from the trusted Consumer through an independently verified channel. Verify the Consumer's tenant, subscription, resource group, and endpoint name; do not copy an arbitrary ID from the pending requests or trust a request message. Azure resource IDs identify the subscription and endpoint, but do not include the tenant ID.
+
+Copy the `webAppId.value` and `privateEndpointId.value` values from the Step 2 deployment's `properties.outputs` into the variables below. The `privateEndpointId` output supplies the script's `ExpectedPrivateEndpointId` parameter.
 
 ```powershell
-#to be executed by the PROVIDER
-#set the webAppId
-$webAppId='THE PROVIDER WEB APP ID'
+$webAppId = '<webAppId output value from Step 2>'
+$expectedPrivateEndpointId = '<privateEndpointId output value from Step 2>'
 
-#get the private endpoint connections in pending state
-az network private-endpoint-connection list --id $webAppId --query "[?properties.privateLinkServiceConnectionState.status=='Pending']"
+.\manual-approval\approve-pending-connection.ps1 `
+    -WebAppId $webAppId `
+    -ExpectedPrivateEndpointId $expectedPrivateEndpointId `
+    -WhatIf
 
-#store the Id of the pending private endpoint connection to approve - adjust the index if more than one connection is pending.
-$peId=az network private-endpoint-connection list --id $webAppId --query "[?properties.privateLinkServiceConnectionState.status=='Pending'].{id:id}[0]" --output tsv
-
-#approve the private endpoint connection
-az network private-endpoint-connection approve --description "Approved" --id $peId
+# After reviewing the preview, rerun without -WhatIf and confirm the exact connection.
+.\manual-approval\approve-pending-connection.ps1 `
+    -WebAppId $webAppId `
+    -ExpectedPrivateEndpointId $expectedPrivateEndpointId
 ```
+
+The script approves only a single pending connection matching the expected endpoint ID, never the first pending request. It stops on lookup errors, missing or ambiguous matches, or a connection ID outside the specified Web App. Other requests remain untouched. After approval, verify that this connection is Approved in the Provider's Private Link view.
 
 ## Clean-up
 

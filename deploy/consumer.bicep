@@ -137,3 +137,9 @@ module virtualMachine 'module/vm.bicep' = {
 
 @description('The hostname of the virtual machine for testing.')
 output vmHostname string = virtualMachine.outputs.vmHostname
+
+@description('The resource ID of the Provider Web App to use for connection approval.')
+output webAppId string = providerTenantWebApplicationId
+
+@description('The resource ID of the Consumer Private Endpoint whose connection is pending Provider approval.')
+output privateEndpointId string = privateEndpoint.id
