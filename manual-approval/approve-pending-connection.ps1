@@ -19,16 +19,16 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 $connections = $connectionJson | ConvertFrom-Json -ErrorAction Stop
-$matches = @($connections | Where-Object {
+$pePendingMatches = @($connections | Where-Object {
     $_.properties.privateEndpoint.id -ieq $ExpectedPrivateEndpointId -and
     $_.properties.privateLinkServiceConnectionState.status -ieq 'Pending'
 })
 
-if ($matches.Count -ne 1) {
-    throw "Expected exactly one pending connection for '$ExpectedPrivateEndpointId'; found $($matches.Count). No connection was approved."
+if ($pePendingMatches.Count -ne 1) {
+    throw "Expected exactly one pending connection for '$ExpectedPrivateEndpointId'; found $($pePendingMatches.Count). No connection was approved."
 }
 
-$connectionId = [string]$matches[0].id
+$connectionId = [string]$pePendingMatches[0].id
 $expectedConnectionPattern = '\A' + [regex]::Escape($WebAppId) + '/privateEndpointConnections/[^/\s]+\z'
 if ($connectionId -inotmatch $expectedConnectionPattern) {
     throw 'The connection ID does not belong to the specified Web App. No connection was approved.'
