@@ -6,9 +6,6 @@ on:
       - 'deploy/**/*.bicep'
       - '.github/workflows/bicep-validation.yml'
   pull_request:
-    paths:
-      - 'deploy/**/*.bicep'
-      - '.github/workflows/bicep-validation.yml'
 
 # Security: Limit GITHUB_TOKEN permissions to minimum required
 permissions:
